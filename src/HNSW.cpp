@@ -70,7 +70,7 @@ namespace HNSW{
             H->Nodes.push_back(Q);
             H->Entry=Q;
             H->MaxLayer=l;
-            std::cout<<"inserted element index "<<H->Nodes.size()<<"\n";
+            //std::cout<<"inserted element index "<<H->Nodes.size()<<"\n";
             return;
         }
         std::set<std::pair<float,struct  Node *>>W;
@@ -127,7 +127,7 @@ namespace HNSW{
             H->Entry=Q;
             H->MaxLayer=l;
         }
-        std::cout<<"inserted element index "<<H->Nodes.size()<<"\n";
+        //std::cout<<"inserted element index "<<H->Nodes.size()<<"\n";
     }
 
 
