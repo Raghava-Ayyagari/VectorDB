@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
-project(my_project VERSION 0.1.0 LANGUAGES CXX)
+project(DB VERSION 0.1.0 LANGUAGES CXX)
 
 # Enforce C++17 (change to 20 or 23 if desired) and disable non-standard compiler extensions
 set(CMAKE_CXX_STANDARD 17)

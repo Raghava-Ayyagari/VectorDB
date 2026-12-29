@@ -20,15 +20,11 @@ void  RandomHNSW(std::string Name,int dim,int N){
         Eigen::VectorXf V=Eigen::VectorXf::Random(dim);
         HNSW::insert(Structure,V,40,normalisation);
     }
-    std::ofstream outFile(Name, std::ios::binary);
-    if (outFile) {
-        outFile.write(reinterpret_cast<const char*>(Structure), sizeof(HNSW::HNSW));
-        outFile.close();
-    }
+    Structure->save(Name);
 }
 
 //5 clusters one at origin,one at (clusterdistance,0),(-clusterdistance,0),(0,clusterdistance),(0,-clusterdistance)
-void clusterHNSW(std::string Name,int nPerCluster,float clusterdistance){
+void clusterHNSW(std::string Name,int nPerCluster,float clusterdistance,float noise){
     HNSW::HNSW *Structure=new HNSW::HNSW();
     Eigen::MatrixXf Vectors(2,1);
     Vectors.col(static_cast<Eigen::Index>(0))=Eigen::VectorXf::Zero(2);
@@ -41,6 +37,8 @@ void clusterHNSW(std::string Name,int nPerCluster,float clusterdistance){
     float normalisation=((float)(1.0))/((float)std::log((double)Structure->Mmax));
     for(int i=0;i<nPerCluster;i+=1){
         Eigen::VectorXf V=Eigen::VectorXf::Random(2);
+        V[0]*=noise;
+        V[1]*=noise;
         HNSW::insert(Structure,V,40,normalisation);
         V[0]+=clusterdistance;
         HNSW::insert(Structure,V,40,normalisation);
@@ -57,24 +55,26 @@ void clusterHNSW(std::string Name,int nPerCluster,float clusterdistance){
 
 int main(int argc,char *argv[]){
     if (argc < 4) {
-        std::cerr << "Usage: " << argv[0] << " <Cluster distance> <noise factor> <K> <print T or F>\n";
+        std::cerr << "Usage: " << argv[0] << "<n per Cluster> <Cluster distance> <construction noise factor>  <test noise >  <K> <print T or F>\n";
         return 1;
     }
 
     try {
-        float cd = std::stof(argv[1]);
-        float noise = std::stof(argv[2]);
-        int K=std::stof(argv[3]);
+        int nperC=std::stof(argv[1]);
+        float cd = std::stof(argv[2]);
+        float noise = std::stof(argv[3]);
+        int K=std::stof(argv[5]);
+        float testnoise=std::stof(argv[4]);
         //std::cout<<"cluster distance: "<<cd<<"  noise: "<<noise<<"\n";
-        if(argc==5&&std::string(argv[4])=="T"){
-            std::cout<<"cluster distance: "<<cd<<"  noise: "<<noise<<" search for "<<K<<" neighbours\n";
+        if(argc==7&&std::string(argv[6])=="T"){
+            std::cout<<"cluster distance: "<<cd<<"  constructionnoise: "<<noise<<" search for "<<K<<" neighbours with testing noise of "<<testnoise<<"\n";
         }
-        clusterHNSW("./build/ClusterHNSW.bin",500,cd);
+        clusterHNSW("./Store/ClusterHNSW.bin",nperC,cd,noise);
         
         HNSW::HNSW *Structure=new HNSW::HNSW();
-        Structure->load("./build/ClusterHNSW.bin");
+        Structure->load("./Store/ClusterHNSW.bin");
 
-        if(argc==5&&std::string(argv[4])=="T"){
+        if(argc==7&&std::string(argv[6])=="T"){
             std::cout<<"Porceeding to random queries from a DB of size "<<Structure->Nodes.size()<<"\n";
             std::cout<<"Confidence of clusters 1-K\n";
         }
@@ -82,8 +82,8 @@ int main(int argc,char *argv[]){
         float conifdence=0;
         for(int i=0;i<1000;i+=1){
             Eigen::VectorXf V=Eigen::VectorXf::Random(2);
-            V[0]*=noise;
-            V[1]*=noise;
+            V[0]*=testnoise;
+            V[1]*=testnoise;
             std::random_device rd;
             std::mt19937 gen(rd());
 
@@ -135,17 +135,17 @@ int main(int argc,char *argv[]){
                     maxindex=j;
                     val=softmax[j%5];
                 }
-                if(argc==5&&std::string(argv[4])=="T"&&i%100==0){
+                if(argc==7&&std::string(argv[6])=="T"&&i%100==0){
                     std::cout<<std::fixed<<std::setprecision(7)<<softmax[j%5]<<" ";
                 }   
             }
             corrects+=(random_num==maxindex);
             conifdence+=softmax[maxindex%5];
-            if(argc==5&&std::string(argv[4])=="T"&&i%100==0){
+            if(argc==7&&std::string(argv[6])=="T"&&i%100==0){
                 std::cout<<"\nActual: "<<random_num<<"    Predicted by KNN: "<<maxindex<<" with confidence of "<<softmax[maxindex%5]<<((random_num==maxindex)?("  Correct\n\n"):("   Wrong\n\n"));
             }
         }
-        if(argc==5&&std::string(argv[4])=="T"){
+        if(argc==7&&std::string(argv[6])=="T"){
             std::cout<<"accuracy of "<<(corrects/1000.0)<<" and average confidence of "<<(conifdence/1000.0)<<"\n";
         }
         else{
