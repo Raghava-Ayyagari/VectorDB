@@ -21,7 +21,7 @@ namespace HNSW{
             P=*W.rbegin();
             float elementFarthest=P.first;
             if(candidateClosest>elementFarthest){break;}
-            Candidates.erase(std::prev(Candidates.end()));
+            Candidates.erase(Candidates.begin());
             if(c->Neighbours.find(l)!=c->Neighbours.end()){
                 for(struct Node * node:c->Neighbours[l]){
                     if(visited.find(node->index)==visited.end()){
@@ -46,7 +46,7 @@ namespace HNSW{
         int i=0;
         std::set<std::pair<float,struct Node *>>W;
         for(auto it=C.begin();it!=C.end();it++){
-            W.insert(*C.begin());
+            W.insert(*(it));
             i+=1;
             if(i==K){
                 break;
@@ -56,70 +56,65 @@ namespace HNSW{
     }
 
     void insert(HNSW *H,Eigen::VectorXf &q,int maxCandidates,float normalisation){
+        std::random_device rd;
+        std::mt19937 gen(rd());
+        std::uniform_real_distribution<double> dist(0.0, 1.0);
+
+        struct Node * Q=new Node();
+        Q->index=H->Nodes.size()+1;
+        int l=(int)((-1*normalisation)*((float)(std::log((double)dist(gen)))));
+        Q->layer=l;
+
         if(H->Entry==nullptr){
-            std::random_device rd;
-            std::mt19937 gen(rd());
-            struct  Node * Q=new Node();
-            Q->index=H->Nodes.size()+1;
-            // Generates doubles in the range [0.0, 1.0)
-            std::uniform_real_distribution<double> dist(0.0, 1.0);
-            int l=(int)((-1*normalisation)*((float)(std::log((double)dist(gen)))));
-            Q->layer=l;
             H->vectors.conservativeResize(H->vectors.rows(),H->vectors.cols()+1);
             H->vectors.col(H->vectors.cols()-1)=q;
             H->Nodes.push_back(Q);
             H->Entry=Q;
             H->MaxLayer=l;
-            //std::cout<<"inserted element index "<<H->Nodes.size()<<"\n";
             return;
         }
-        std::set<std::pair<float,struct  Node *>>W;
-        std::set<std::pair<float,struct  Node *>>ep={ { (H->vectors.col(static_cast<Eigen::Index>(H->Entry->index))-q).norm(),H->Entry  }  };
-        std::random_device rd;
-        std::mt19937 gen(rd());
-        struct  Node * Q=new Node();
-        Q->index=H->Nodes.size()+1;
-        // Generates doubles in the range [0.0, 1.0)
-        std::uniform_real_distribution<double> dist(0.0, 1.0);
-        int l=(int)((-1*normalisation)*((float)(std::log((double)dist(gen)))));
-        Q->layer=l;
+
+        std::set<std::pair<float,struct Node *>> W;
+        std::set<std::pair<float,struct Node *>> ep={ { (H->vectors.col(H->Entry->index)-q).norm(),H->Entry } };
+
         for(int lc=H->MaxLayer;lc>l;lc-=1){
             ep=searchLayer(q,H,ep,lc,1);
-            W=ep;
         }
+
         for(int lc=std::min(H->MaxLayer,l);lc>=0;lc-=1){
             W=searchLayer(q,H,ep,lc,maxCandidates);
             int M=(lc==0)?(2*H->Mmax):(H->Mmax);
-            std::set<std::pair<float,struct  Node *>>Neigh=selectNeighbours(q,W,M);
-            std::vector<struct Node *> Neighbours;
-            Q->Neighbours.insert({lc,Neighbours});
-            for(auto it=Neigh.begin();it!=Neigh.end();it++){
-                std::pair<float,struct  Node *> Node=*it;
-                Q->Neighbours[lc].push_back(Node.second);
-                if(Node.second->Neighbours[lc].size()<M){
-                    Node.second->Neighbours[lc].push_back(Q);
+            std::set<std::pair<float,struct Node *>> Neigh=selectNeighbours(q,W,M);
+
+            for(auto &p:Neigh){
+                struct Node *n=p.second;
+                Q->Neighbours[lc].push_back(n);
+                std::vector<struct Node *> &nbrs=n->Neighbours[lc];
+
+                if((int)nbrs.size()<M){
+                    nbrs.push_back(Q);
                 }
                 else{
-                    float distance=(H->vectors.col(static_cast<Eigen::Index>(Node.second->index))-q).norm();
-                    float maxdistance=0.0;
-                    int index=0;
+                    // CHANGED: distances are measured from n, not from q
+                    Eigen::VectorXf base=H->vectors.col(n->index);
+                    float distance=(q-base).norm();
+                    float maxdistance=0.0f;
                     int maxindex=-1;
-                    for(auto it:Node.second->Neighbours[lc]){
-                        float curdis=(H->vectors.col(static_cast<Eigen::Index>(it->index))-q).norm();
+                    for(int j=0;j<(int)nbrs.size();j++){
+                        float curdis=(H->vectors.col(nbrs[j]->index)-base).norm();
                         if(curdis>maxdistance){
                             maxdistance=curdis;
-                            maxindex=index;
+                            maxindex=j;
                         }
-                        index+=1;
                     }
-                    if(maxdistance>distance&&maxindex>=0){
-                        Node.second->Neighbours[lc].push_back(Q);
-                        Node.second->Neighbours[lc].erase( Node.second->Neighbours[lc].begin()+maxindex);
+                    if(maxindex>=0 && distance<maxdistance){
+                        nbrs[maxindex]=Q;
                     }
                 }
             }
             ep=W;
         }
+
         H->vectors.conservativeResize(H->vectors.rows(),H->vectors.cols()+1);
         H->vectors.col(H->vectors.cols()-1)=q;
         H->Nodes.push_back(Q);
@@ -127,7 +122,6 @@ namespace HNSW{
             H->Entry=Q;
             H->MaxLayer=l;
         }
-        //std::cout<<"inserted element index "<<H->Nodes.size()<<"\n";
     }
 
 
