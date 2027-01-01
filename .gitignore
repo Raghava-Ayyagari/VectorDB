@@ -58,3 +58,7 @@ yarn-error.log*
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
+
+
+#papers
+papers/
