@@ -125,11 +125,15 @@ namespace HNSW{
     }
 
 
-    std::set<std::pair<float,struct  Node *>> KNN(HNSW *H,Eigen::VectorXf &q,int K){
+    std::set<std::pair<float,struct  Node *>> KNN(HNSW *H,Eigen::VectorXf &q,int K,int searchK){
         std::set<std::pair<float,struct  Node *>>ep={ { (H->vectors.col(static_cast<Eigen::Index>(H->Entry->index))-q).norm(),H->Entry  }  };
         for(int lc=H->MaxLayer;lc>0;lc-=1){
             ep=searchLayer(q,H,ep,lc,1);
         }
-        return searchLayer(q,H,ep,0,K);
+        std::set<std::pair<float,struct Node *>> Nbrs= searchLayer(q,H,ep,0,std::max(searchK,K));
+        while((int)Nbrs.size()>K){
+            Nbrs.erase(std::prev(Nbrs.end()));
+        }
+        return Nbrs;
     }
 };

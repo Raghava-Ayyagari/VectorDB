@@ -54,7 +54,7 @@ void clusterHNSW(std::string Name,int nPerCluster,float clusterdistance,float no
 }
 
 int main(int argc,char *argv[]){
-    if (argc < 4) {
+    if (argc < 6) {
         std::cerr << "Usage: " << argv[0] << "<n per Cluster> <Cluster distance> <construction noise factor>  <test noise >  <K> <print T or F>\n";
         return 1;
     }

@@ -12,8 +12,19 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 # Collect source files from src/
 file(GLOB_RECURSE PROJECT_SOURCES CONFIGURE_DEPENDS "src/*.cpp")
 
+list(REMOVE_ITEM COMMON_SOURCES
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/testmain.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/testrecall.cpp"
+)
+option(RECALL_TEST "Build using testrecall.cpp instead of testmain.cpp" OFF)
+
+if(RECALL_TEST)
+    set(MAIN_FILE src/testrecall.cpp)
+else()
+    set(MAIN_FILE src/testmain.cpp)
+endif()
 # Create the executable target
-add_executable(${PROJECT_NAME} ${PROJECT_SOURCES})
+add_executable(DB ${COMMON_SOURCES} ${MAIN_FILE} src/HNSW.cpp)
 
 # Include headers from include/ (if you have public/shared headers)
 target_include_directories(${PROJECT_NAME} PRIVATE

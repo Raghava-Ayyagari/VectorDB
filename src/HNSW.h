@@ -142,7 +142,7 @@ struct HNSW {
 std::set<std::pair<float,struct Node *>> searchLayer(Eigen::VectorXf &q,HNSW *H,std::set<std::pair<float,struct Node *>> ep,int l,int k);
 std::set<std::pair<float,struct Node *>> selectNeighbours(Eigen::VectorXf &q,std::set<std::pair<float,struct Node *>>&C,int K);
 void insert(HNSW *H,Eigen::VectorXf &q,int maxCandidates,float normalisation);
-std::set<std::pair<float,struct  Node *>> KNN(HNSW *H,Eigen::VectorXf &q,int K);
+std::set<std::pair<float,struct  Node *>> KNN(HNSW *H,Eigen::VectorXf &q,int K,int searchK=50);
 } 
 
 

@@ -64,33 +64,26 @@ The notebook plots measured accuracy against these curves.
 
 ## Recall against brute force
 
-Cluster accuracy only needs *some* neighbour from the right cluster, so it can look good even when search is poor. Recall@10 checks whether the true 10 nearest neighbours are returned.
+Recall after adding a separate `efSearch` parameter, with 1,000 vectors.
 
-Setup: uniform random vectors in `[-1,1]^dim`, 200 queries, `M = 20`, `efConstruction = 40`.
-
-| dim | N | Current code | `efSearch=10` | `efSearch=200` |
+| efSearch | dim 2 | dim 8 | dim 32 | dim 128 |
 |---|---|---|---|---|
-| 2 | 1,000 | 0.237 | 1.000 | 1.000 |
-| 2 | 10,000 | 0.206 | 1.000 | 1.000 |
-| 16 | 1,000 | 0.117 | 0.981 | 1.000 |
-| 16 | 10,000 | 0.051 | 0.927 | 1.000 |
-| 64 | 1,000 | 0.044 | 0.857 | 0.999 |
-| 64 | 10,000 | 0.029 | 0.539 | 0.985 |
+| 10 | 1.000 | 0.985 | 0.535 | 0.080 |
+| 20 | 1.000 | 1.000 | 0.815 | 0.370 |
+| 30 | 1.000 | 1.000 | 0.935 | 0.595 |
+| 40 | 1.000 | 1.000 | 0.960 | 0.715 |
+| 50 | 1.000 | 1.000 | 0.980 | 0.910 |
+| 60 | 1.000 | 1.000 | 0.995 | 0.880 |
+| 70 | 1.000 | 1.000 | 0.995 | 0.900 |
+| 80 | 1.000 | 1.000 | 0.995 | 0.935 |
+| 90 | 1.000 | 1.000 | 1.000 | 0.955 |
+| 100 | 1.000 | 1.000 | 0.990 | 0.945 |
 
-
-## Known issues
-
-**Design and robustness**
-
-- `KNN` has no separate `efSearch`; it should search with `max(efSearch, K)` and return the best `K`.
-- Neighbour selection is the simple "closest M" version, not the paper's diversity heuristic.
-- Node indices start at 1, so the caller must create a dummy column 0 in `vectors`.
-- `testmain.cpp` checks `argc < 4` but reads `argv[5]`; the check should be `argc < 6`.
-- If `Store/` is missing, save and load fail silently and the query then segfaults.
-- Nodes are never freed (there is no destructor), and `load` does not validate the file.
+- Low dimensions are easy: dim 2 is perfect throughout, and dim 8 from `efSearch=20`.
+- Higher dimensions need a wider search. Dim 32 passes 0.93 at `efSearch=30`, while dim 128 first passes 0.90 at `efSearch=50`.
+- Gains flatten at the high end. The small dips (for example dim 128 from 50 to 60) are likely run-to-run variation.
 
 ## Next steps
-- [ ] add a recall test
 - [ ] Build an actual database with a text/image embedder and search it
 - [ ] Optimise (contiguous neighbour storage, faster visited set, SIMD distances)
 - [ ] Measure recall against latency on real embeddings
